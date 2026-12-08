@@ -147,9 +147,10 @@ def diff_changes(set_to: dict, now: dict) -> dict:
 class ChangeWatcher(threading.Thread):
     """After a vibe is set, watch Home Assistant for the learning window and save your changes."""
 
-    def __init__(self, room: HomeAssistantRoom, memory, poll_seconds: float = 15):
+    def __init__(self, room: HomeAssistantRoom, memory, poll_seconds: float = 15, on_learned=None):
         super().__init__(daemon=True)
         self.room, self.memory, self.poll = room, memory, poll_seconds
+        self.on_learned = on_learned
         self.seen = dict(room.state)
 
     def run(self):
@@ -163,4 +164,6 @@ class ChangeWatcher(threading.Thread):
             for f, v in changes.items():
                 if self.memory.record_change(f, v):
                     log.info("Learned: you changed %s to %s", f, v)
+                    if self.on_learned:
+                        self.on_learned()
                 self.seen[f] = v

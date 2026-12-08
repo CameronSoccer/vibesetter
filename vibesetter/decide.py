@@ -161,6 +161,10 @@ def _clamp(v, lo, hi):
     return max(lo, min(hi, v))
 
 
+FIELD_WORDS = {"light_color": "light color", "brightness": "brightness", "music_style": "music",
+               "music_volume": "volume", "temperature_c": "temperature"}
+
+
 def apply_learning(vibe: Vibe, reading: Reading, memory) -> Vibe:
     """Your corrections beat any model. For each setting, use the newest change you made
     in the same situation (mood/energy/time of day), else in the same mood/energy."""
@@ -170,7 +174,7 @@ def apply_learning(vibe: Vibe, reading: Reading, memory) -> Vibe:
             setattr(vibe, field_name, value)  # may already match if the AI followed the hint itself
             vibe.learned.append(field_name)
     if vibe.learned:
-        nice = ", ".join(f.replace("_c", "").replace("_", " ") for f in vibe.learned)
+        nice = ", ".join(FIELD_WORDS.get(f, f) for f in vibe.learned)
         vibe.reason = (vibe.reason + f" Used what you chose last time for: {nice}.").strip()
     return vibe
 

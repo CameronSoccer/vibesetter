@@ -42,6 +42,12 @@ climate = ""               # e.g. "climate.thermostat"
 media_player = ""          # e.g. "media_player.living_room"
 use_music_assistant = true # play music through Music Assistant (recommended)
 
+[sharing]
+# Sharing is OFF until you say yes on the page, or run: python -m vibesetter sharing on
+# When on, a de-identified log (numbers and labels only) is kept here as visits.jsonl.
+# Vibesetter never uploads it. Turning sharing off deletes the file.
+export_dir = "~/.vibesetter/export"
+
 [music.styles]
 # Optional: point a style at a playlist or radio your player knows.
 # "soft piano" = "library://playlist/12"

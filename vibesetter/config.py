@@ -42,6 +42,11 @@ DEFAULTS: dict = {
         "media_player": "",  # e.g. "media_player.living_room_speaker"
         "use_music_assistant": True,
     },
+    "sharing": {
+        # Sharing is OFF until you say yes on the page (or `vibesetter sharing on`).
+        # When on, the de-identified visit log is kept in this folder as visits.jsonl. Nothing is uploaded.
+        "export_dir": "~/.vibesetter/export",
+    },
     "music": {
         # Optional: map a music style to something your player knows (playlist, radio, URI).
         # Anything not listed is searched by name.

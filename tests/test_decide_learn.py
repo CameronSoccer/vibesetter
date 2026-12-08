@@ -226,7 +226,7 @@ class LearnTests(unittest.TestCase):
         self.assertEqual(v2.music_style, "warm jazz")
         self.assertEqual(v2.brightness, 15)
         self.assertEqual(set(v2.learned), {"music_style", "brightness"})
-        self.assertIn("last time", v2.reason)
+        self.assertIn("last time for: brightness, music.", v2.reason)
 
     def test_credit_learning_even_if_ai_already_matched(self):
         self._session()

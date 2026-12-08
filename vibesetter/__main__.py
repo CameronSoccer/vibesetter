@@ -20,6 +20,8 @@ def main(argv=None):
     d.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
     sub.add_parser("home", help="run for real with Home Assistant")
     sub.add_parser("check", help="see what's installed and connected")
+    sh = sub.add_parser("sharing", help="turn sharing of the de-identified visit log on or off (off by default)")
+    sh.add_argument("choice", choices=["on", "off", "status"])
     args = p.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
@@ -39,8 +41,28 @@ def main(argv=None):
         serve(Vibesetter(cfg), cfg, open_browser=not args.no_browser)
     elif args.cmd == "home":
         run_home(cfg)
+    elif args.cmd == "sharing":
+        sharing_cmd(cfg, args.choice)
     else:
         check(cfg)
+
+
+def sharing_cmd(cfg, choice):
+    from .config import data_dir
+    from .learn import Memory
+    from .sharing import Sharing
+
+    sh = Sharing(Memory(data_dir(cfg) / "memory.sqlite3"), cfg["sharing"]["export_dir"])
+    if choice == "on":
+        sh.set_enabled(True)
+        print(f"Sharing is on. The de-identified log is at {sh.path}.\n"
+              "Vibesetter doesn't send it anywhere. You decide who gets it.")
+    elif choice == "off":
+        sh.set_enabled(False)
+        print("Sharing is off. The export file was deleted.")
+    else:
+        print(f"Sharing is {'on' if sh.enabled else 'off'}. File: {sh.path} "
+              f"({'exists' if sh.path.exists() else 'none'})")
 
 
 def _ha(cfg):

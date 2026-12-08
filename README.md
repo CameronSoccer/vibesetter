@@ -42,6 +42,16 @@ Every sense is optional. Turn on any mix of camera, mic, and context. If one bre
 - **Nothing leaves your home.** The AI model runs on your computer (Ollama). Vibesetter only talks to your own Home Assistant and your own Ollama. The web page only listens on `127.0.0.1`, so only this computer can open it.
 - **What is kept:** one small file (`~/.vibesetter/memory.sqlite3`) with the words-and-numbers readings, the vibes it set, and the changes you made. "Forget everything" on the page deletes it, or delete the file.
 
+### What it learns, and sharing it
+
+- **It teaches you first.** Each visit home goes into a log of numbers and labels: how you seemed (energy, mood, how sure it was, which senses were on), the vibe it chose, and what you changed. The page turns that log into plain sentences under **What it learned**, like *"When you look tired on weekdays, you turn the lights down."* All of this happens on your computer.
+- **Sharing is off unless you say yes.** After your first visit home, the page asks you once, in plain words. If you say no, it never asks again.
+- **If you say yes,** Vibesetter keeps that log in a file on this computer: `~/.vibesetter/export/visits.jsonl`. **Nothing is uploaded.** Vibesetter has no server to send it to. If you want to share the file, you send it yourself.
+- **What's in the file:** only numbers and labels. Never pictures, sound, faces, voices, names, or the words it wrote about you. The exact format is in [docs/data-format.md](docs/data-format.md).
+- **Turn it off anytime** with the "Your data" switch on the page, or `python -m vibesetter sharing off`. Turning it off deletes the file.
+
+![The one-time question about saving a shareable log](docs/ask-once.jpg)
+
 ## Try the demo (5 minutes, no smart home needed)
 
 You need Python 3.11 or newer.
@@ -76,7 +86,7 @@ Pick "Use my camera / mic only" in the first menu. Look at the camera and say so
 
 For better face reading, run `pip install -e '.[deepface]'` and set `use_deepface = true`. It's a bigger download, and it still runs on your computer.
 
-`python -m vibesetter check` shows what's installed and connected.
+`python -m vibesetter check` shows what's installed and connected. `python -m vibesetter sharing status` shows whether sharing is on.
 
 ## Connect your real home (Home Assistant)
 
@@ -127,7 +137,9 @@ vibesetter/
     context.py          time, day, minutes away, weather
   decide.py          3. Decide: OllamaDecider, RulesDecider, apply_learning()
   rooms.py           4. Set: FakeRoom, HomeAssistantRoom, ChangeWatcher
-  learn.py           5. Learn: Memory (SQLite)
+  learn.py           5. Learn: Memory (SQLite) + the de-identified visit log
+  insights.py        "What it learned" sentences from the visit log
+  sharing.py         off-by-default JSONL export of the visit log
   pipeline.py        ties the five steps together
   server.py, web/    the local web page
 ```

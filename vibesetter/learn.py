@@ -2,6 +2,9 @@
 
 What's stored: the reading (words and scores, no images or sound), the vibe we set,
 and any setting you changed within the learning window. That's it.
+
+`visit_events()` turns this into the de-identified visit log (numbers and labels only),
+used by the "What it learned" view and, only if you turn sharing on, the JSONL export.
 """
 
 from __future__ import annotations
@@ -31,7 +34,15 @@ CREATE TABLE IF NOT EXISTS corrections (
     old_value TEXT,
     new_value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
+
+EVENT_SCHEMA = "vibesetter.visit/1"
+_READING_KEYS = ("energy", "energy_score", "mood", "confidence")
+_VIBE_KEYS = ("light_color", "brightness", "music_style", "music_volume", "temperature_c", "decided_by")
 
 
 class Memory:
@@ -115,7 +126,56 @@ class Memory:
         return {"arrivals": s, "corrections": c}
 
     def forget_all(self):
+        """Delete every visit and correction. Your sharing choice is kept."""
         with self._lock, self.db:
             self.db.execute("DELETE FROM corrections")
             self.db.execute("DELETE FROM sessions")
         self.current = None
+
+    # --- small saved choices (e.g. sharing on/off) ------------------------
+    def get_setting(self, key: str, default=None):
+        with self._lock:
+            row = self.db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return json.loads(row[0]) if row else default
+
+    def set_setting(self, key: str, value) -> None:
+        with self._lock, self.db:
+            self.db.execute("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)", (key, json.dumps(value)))
+
+    # --- the de-identified visit log -------------------------------------
+    def visit_events(self) -> list[dict]:
+        """One record per visit home. Only numbers and labels: no names, no free text,
+        no images or sound. The format is documented in docs/data-format.md."""
+        with self._lock:
+            sessions = self.db.execute("SELECT id, at, reading, vibe FROM sessions ORDER BY id").fetchall()
+            corr = self.db.execute(
+                "SELECT session_id, at, field, old_value, new_value FROM corrections ORDER BY id").fetchall()
+        by_session: dict[int, list] = {}
+        for sid, at, f, old, new in corr:
+            by_session.setdefault(sid, []).append((at, f, json.loads(old), json.loads(new)))
+        events = []
+        for sid, at, reading_json, vibe_json in sessions:
+            r, v = json.loads(reading_json), json.loads(vibe_json)
+            ctx = r.get("context", {})
+            started = datetime.fromisoformat(at)
+            changes = [
+                {"field": f, "from": old, "to": new,
+                 "after_seconds": max(0, round((datetime.fromisoformat(cat) - started).total_seconds()))}
+                for cat, f, old, new in by_session.get(sid, [])
+            ]
+            events.append({
+                "schema": EVENT_SCHEMA,
+                "visit": sid,  # a counter within this home's log, not a person id
+                "time": started.isoformat(timespec="minutes"),
+                "weekday": started.strftime("%A"),
+                "is_weekend": started.weekday() >= 5,
+                "part_of_day": ctx.get("part_of_day"),
+                "minutes_away": ctx.get("minutes_away"),
+                "weather": ctx.get("weather"),
+                "reading": {k: r.get(k) for k in _READING_KEYS}
+                           | {"signals": [s for s in r.get("sources", []) if isinstance(s, str)]},
+                "vibe": {k: v.get(k) for k in _VIBE_KEYS} | {"used_past_changes": v.get("learned", [])},
+                "corrected": bool(changes),
+                "corrections": changes,
+            })
+        return events

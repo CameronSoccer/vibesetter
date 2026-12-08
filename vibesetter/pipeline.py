@@ -13,6 +13,7 @@ from .models import Arrival, Reading, Vibe
 from .read import build_readers, read_person
 from .read.context import ContextReader
 from .rooms import ChangeWatcher, FakeRoom, HomeAssistantRoom
+from .sharing import Sharing
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class Vibesetter:
         if room is None:
             room = HomeAssistantRoom(ha, cfg) if (cfg["general"]["mode"] == "home" and ha) else FakeRoom()
         self.room = room
+        self.sharing = Sharing(self.memory, cfg["sharing"]["export_dir"])
         self.status = "waiting"  # waiting / reading / deciding / set
         self.reading: Reading | None = None
         self.vibe: Vibe | None = None
@@ -51,16 +53,25 @@ class Vibesetter:
             self.status = "setting"
             self.last_errors = self.room.apply(vibe) or []
             self.memory.start_session(reading, vibe, at=datetime.now())
+            self.sharing.write()  # no-op unless you turned sharing on
             self.vibe = vibe
             self.status = "set"
             log.info("Vibe: %s light at %s%%, %s at %s%%, %.1f C. %s", vibe.light_color, vibe.brightness,
                      vibe.music_style, vibe.music_volume, vibe.temperature_c, vibe.reason)
             if isinstance(self.room, HomeAssistantRoom):
-                ChangeWatcher(self.room, self.memory, self.cfg["home_assistant"].get("poll_seconds", 15)).start()
+                ChangeWatcher(self.room, self.memory, self.cfg["home_assistant"].get("poll_seconds", 15),
+                              on_learned=self.sharing.write).start()
             return vibe
 
     def change(self, field: str, value) -> bool:
         """The person changed a setting by hand (demo page). Returns True if it was learned."""
         if hasattr(self.room, "set"):
             self.room.set(field, value)
-        return self.memory.record_change(field, value)
+        learned = self.memory.record_change(field, value)
+        if learned:
+            self.sharing.write()
+        return learned
+
+    def forget_all(self):
+        self.memory.forget_all()
+        self.sharing.write()  # if sharing is on, the file is emptied too

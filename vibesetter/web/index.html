@@ -87,6 +87,14 @@
   input[type=range] { width: 100%; accent-color: var(--accent); }
   input[type=color] { width: 46px; height: 32px; border: 0; background: none; padding: 0; }
   .toast { color: var(--ok); font-size: 14px; min-height: 1.4em; margin-top: 8px; }
+  .ask { border-color: var(--accent); }
+  .ask p { margin: 0 0 10px; }
+  .ask ul { margin: 0 0 12px; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .learned { margin: 0; padding-left: 20px; }
+  .learned li { margin-bottom: 6px; }
+  .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 15px; color: var(--text); }
+  .switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+  code { font-size: 12px; color: var(--muted); word-break: break-all; }
   .privacy { font-size: 13px; color: var(--muted); padding: 0 22px 24px; }
   .privacy b { color: var(--text); }
 </style>
@@ -115,6 +123,21 @@
   </section>
 
   <section class="side">
+    <div class="card ask" id="askCard" hidden>
+      <h2>One question, just once</h2>
+      <p>Can Vibesetter save a simple log of your visits home to a file, so you can share it to help improve it?</p>
+      <ul>
+        <li>Only numbers and labels, like “energy: low, mood: calm, lights turned down”.</li>
+        <li>Never pictures, sound, your face, your voice, or your name.</li>
+        <li>It stays on this computer. Nothing is uploaded. You decide who gets the file.</li>
+        <li>You can turn this off anytime, and the file gets deleted.</li>
+      </ul>
+      <div class="row">
+        <button id="askYes">Yes, save it to share</button>
+        <button class="ghost" id="askNo">No thanks</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2><span class="n">1</span>Arrive</h2>
       <div class="grid2">
@@ -175,11 +198,24 @@
         <button class="ghost" id="forgetBtn">Forget everything</button>
       </div>
     </div>
+
+    <div class="card">
+      <h2><span class="n">5</span>What it learned</h2>
+      <ul class="learned" id="learnedList"></ul>
+      <p class="muted" id="learnedEmpty" style="margin:0">Nothing yet. Change something after you arrive, and the patterns show up here.</p>
+      <p class="muted" id="logNumbers" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <h2>Your data</h2>
+      <label class="switch"><input type="checkbox" id="shareToggle"> Save a shareable log (de-identified)</label>
+      <p class="muted" id="shareInfo" style="margin:8px 0 0"></p>
+    </div>
   </section>
 </main>
 <p class="privacy"><b>Private by design.</b> This page runs on this computer only. No video or sound is saved or sent
 anywhere. Vibesetter keeps a small file of what it guessed and what you changed, so it can do better next time.
-“Forget everything” deletes it.</p>
+“Forget everything” deletes it. Sharing is off unless you turn it on, and even then it only writes a file here.</p>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -214,8 +250,30 @@ async function refresh() {
   $("pillMode").textContent = S.mode === "demo" ? "Demo room" : "Your home";
   $("pillSignals").textContent = S.signals.join(", ");
   $("pillDecider").textContent = S.decider;
-  renderRoom(); renderReading(); renderLearn();
+  renderRoom(); renderReading(); renderLearn(); renderData();
 }
+
+function renderData() {
+  const sh = S.sharing;
+  $("askCard").hidden = sh.asked || S.memory.arrivals < 1;
+  $("shareToggle").checked = sh.enabled;
+  $("shareInfo").innerHTML = sh.enabled
+    ? `On. One line per visit, numbers and labels only, kept at <code>${esc(sh.file)}</code>. Nothing is uploaded. Turning this off deletes the file.`
+    : "Off. Nothing is saved for sharing. Your visits stay only in Vibesetter's private memory on this computer.";
+  const list = S.learned;
+  $("learnedList").innerHTML = list.map(t => `<li>${esc(t)}</li>`).join("");
+  $("learnedEmpty").hidden = list.length > 0;
+  const L = S.log;
+  $("logNumbers").textContent = L.visits
+    ? `${L.visits} visits home. You kept the vibe ${L.kept_as_is} times and changed it ${L.corrected} times.` : "";
+}
+
+async function setSharing(on) {
+  await api("/api/sharing", { enabled: on }); refresh();
+}
+$("askYes").onclick = () => setSharing(true);
+$("askNo").onclick = () => setSharing(false);
+$("shareToggle").onchange = e => setSharing(e.target.checked);
 
 function renderRoom() {
   const r = S.room, busy = ["reading", "deciding", "setting"].includes(S.status);

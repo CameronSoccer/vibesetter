@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .decide import MUSIC_STYLES
+from .insights import learned_sentences, summary_numbers
 from .models import VIBE_FIELDS, Arrival
 from .read.simulated import SCENARIOS
 from .rooms import FakeRoom, c_to_unit, unit_to_c
@@ -83,8 +84,13 @@ def make_handler(vs, cfg):
                     learned[field] = vs.change(field, value)
                 self._json({"ok": True, "learned": learned})
             elif self.path == "/api/forget":
-                vs.memory.forget_all()
+                vs.forget_all()
                 self._json({"ok": True})
+            elif self.path == "/api/sharing":
+                if not isinstance(data.get("enabled"), bool):
+                    return self._json({"error": "enabled must be true or false"}, 400)
+                vs.sharing.set_enabled(data["enabled"])
+                self._json({"ok": True, "sharing": vs.sharing.status()})
             else:
                 self._json({"error": "not found"}, 404)
 
@@ -101,6 +107,7 @@ def _safe_arrive(vs, arrival, now, weather):
 
 
 def state(vs, unit: str) -> dict:
+    events = vs.memory.visit_events()
     room = dict(vs.room.state)
     if "temperature_c" in room:
         room["temperature"] = c_to_unit(room["temperature_c"], unit)
@@ -116,6 +123,9 @@ def state(vs, unit: str) -> dict:
         "errors": vs.last_errors,
         "learn_window_seconds": round(vs.memory.window_left()),
         "memory": vs.memory.count(),
+        "learned": learned_sentences(events),
+        "log": summary_numbers(events),
+        "sharing": vs.sharing.status(),
         "decider": getattr(vs.decider, "name", "rules"),
         "signals": [getattr(r, "name", "?") for r in vs.readers] + ["context"],
         "unit": unit,
