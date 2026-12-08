@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibesetter</title>
+<style>
+  :root {
+    --bg: #121216; --panel: #1c1c22; --line: #2c2c35; --text: #f1eee8; --muted: #a29fa8;
+    --accent: #ffb46b; --light: #2a2a33; --glow: 0.1; --ok: #7fd6a4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+           padding: 14px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .3px; }
+  header h1 span { color: var(--accent); }
+  .pill { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  .pill b { color: var(--ok); font-weight: 600; }
+  main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 20px; padding: 20px 22px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } .room { position: relative; top: 0; height: 460px; } }
+
+  /* ---------- the room ---------- */
+  .room { position: sticky; top: 20px; align-self: start; height: min(640px, calc(100vh - 110px)); min-height: 460px;
+          border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
+          background: radial-gradient(ellipse at 28% 30%,
+            color-mix(in srgb, var(--light) calc(var(--glow) * 100%), #0d0d10) 0%,
+            color-mix(in srgb, var(--light) calc(var(--glow) * 45%), #0b0b0e) 55%, #08080a 100%);
+          transition: background 1.6s ease; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+           background: linear-gradient(#0000, rgba(0,0,0,.45)); border-top: 1px solid rgba(255,255,255,.05); }
+  .window { position: absolute; right: 7%; top: 9%; width: 26%; aspect-ratio: 3/4; border-radius: 8px;
+            border: 6px solid #2b2b33; background: var(--sky, #1b2340); overflow: hidden; transition: background 1.2s; }
+  .window::before, .window::after { content: ""; position: absolute; background: #2b2b33; }
+  .window::before { left: 50%; top: 0; bottom: 0; width: 5px; transform: translateX(-50%); }
+  .window::after { top: 50%; left: 0; right: 0; height: 5px; transform: translateY(-50%); }
+  .weather { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; opacity: .85; }
+  .lamp { position: absolute; left: 14%; bottom: 30%; width: 90px; height: 230px; }
+  .lamp .shade { position: absolute; top: 0; left: 0; width: 90px; height: 62px; border-radius: 10px 10px 4px 4px;
+                 background: color-mix(in srgb, var(--light) calc(40% + var(--glow) * 60%), #333);
+                 clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); transition: background 1.6s; }
+  .lamp .pole { position: absolute; top: 60px; left: 43px; width: 4px; height: 160px; background: #3a3a44; }
+  .lamp .base { position: absolute; bottom: 0; left: 22px; width: 46px; height: 10px; border-radius: 6px; background: #3a3a44; }
+  .lamp .halo { position: absolute; top: -110px; left: -150px; width: 390px; height: 390px; border-radius: 50%;
+                background: radial-gradient(circle, color-mix(in srgb, var(--light) 85%, transparent) 0%, transparent 65%);
+                opacity: calc(var(--glow) * .9); transition: opacity 1.6s, background 1.6s; pointer-events: none; }
+  .couch { position: absolute; left: 30%; right: 30%; bottom: 22%; height: 90px; }
+  .couch .back { position: absolute; inset: 0 0 34px 0; border-radius: 18px 18px 6px 6px; background: #34313a; }
+  .couch .seat { position: absolute; left: -14px; right: -14px; bottom: 0; height: 46px; border-radius: 12px; background: #3e3a45; }
+  .speaker { position: absolute; right: 9%; bottom: 23%; width: 120px; text-align: center; }
+  .speaker .box { height: 110px; border-radius: 12px; background: #24232a; border: 1px solid #34333c;
+                  display: flex; align-items: flex-end; justify-content: center; gap: 5px; padding: 14px; }
+  .speaker .bar { width: 9px; height: 8px; border-radius: 3px; background: var(--accent); transition: height .2s; }
+  .speaker .label { margin-top: 8px; font-size: 13px; color: var(--muted); min-height: 2.6em; }
+  .thermo { position: absolute; left: 6%; top: 8%; width: 92px; height: 92px; border-radius: 50%;
+            border: 3px solid #3a3a44; display: grid; place-items: center; background: #18181d; text-align: center; }
+  .thermo b { font-size: 26px; display: block; line-height: 1; }
+  .thermo small { font-size: 11px; color: var(--muted); }
+  .roomcaption { position: absolute; left: 18px; bottom: 14px; right: 18px; font-size: 14px; color: #d8d4cc;
+                 text-shadow: 0 1px 3px #000; }
+  .status { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.55);
+            padding: 6px 14px; border-radius: 999px; font-size: 14px; display: none; }
+  .status.on { display: block; }
+
+  /* ---------- side panel ---------- */
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .card h2 .n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+                background: var(--line); color: var(--text); margin-right: 6px; font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  label { font-size: 14px; color: var(--muted); }
+  select, input[type=number] { background: #121216; color: var(--text); border: 1px solid var(--line);
+           border-radius: 8px; padding: 8px; font-size: 15px; }
+  button { background: var(--accent); color: #1a1208; border: 0; border-radius: 10px; padding: 11px 16px;
+           font-size: 16px; font-weight: 650; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; font-size: 14px; padding: 8px 12px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .big { font-size: 21px; line-height: 1.35; margin: 2px 0 10px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 13px; padding: 3px 9px; border-radius: 999px; background: #26252d; }
+  .meter { height: 8px; border-radius: 4px; background: #26252d; overflow: hidden; margin-top: 4px; }
+  .meter i { display: block; height: 100%; background: var(--accent); transition: width .6s; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .grid2 { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=color] { width: 46px; height: 32px; border: 0; background: none; padding: 0; }
+  .toast { color: var(--ok); font-size: 14px; min-height: 1.4em; margin-top: 8px; }
+  .privacy { font-size: 13px; color: var(--muted); padding: 0 22px 24px; }
+  .privacy b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vibe<span>setter</span></h1>
+  <div class="row">
+    <span class="pill" id="pillMode">Demo room</span>
+    <span class="pill">Reading with: <b id="pillSignals">…</b></span>
+    <span class="pill">Deciding with: <b id="pillDecider">…</b></span>
+    <button class="ghost" id="soundBtn">🔇 Sound off</button>
+  </div>
+</header>
+
+<main>
+  <section class="room" id="room" aria-label="Pretend room">
+    <div class="status" id="status"></div>
+    <div class="thermo"><div><b id="temp">--</b><small id="tempUnit">°F</small></div></div>
+    <div class="window" id="window"><div class="weather" id="weatherIcon"></div></div>
+    <div class="lamp"><div class="halo"></div><div class="shade"></div><div class="pole"></div><div class="base"></div></div>
+    <div class="couch"><div class="back"></div><div class="seat"></div></div>
+    <div class="speaker"><div class="box" id="bars"></div><div class="label" id="musicLabel">Quiet</div></div>
+    <div class="floor"></div>
+    <div class="roomcaption" id="roomCaption">Nobody home yet. Press “I just got home”.</div>
+  </section>
+
+  <section class="side">
+    <div class="card">
+      <h2><span class="n">1</span>Arrive</h2>
+      <div class="grid2">
+        <label for="scenario">You feel</label>
+        <select id="scenario"></select>
+        <label for="hour">Time</label>
+        <select id="hour"></select>
+        <label for="away">Out for</label>
+        <select id="away">
+          <option value="30">30 minutes</option><option value="240">4 hours</option>
+          <option value="540" selected>9 hours</option><option value="720">12 hours</option>
+        </select>
+        <label for="weather">Weather</label>
+        <select id="weather">
+          <option value="">Not sure</option><option value="sunny">Sunny</option><option value="cloudy">Cloudy</option>
+          <option value="rainy">Rainy</option><option value="snowy">Snowy</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button id="arriveBtn">🏠 I just got home</button>
+      </div>
+      <p class="muted" id="scenarioHint" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>What I read</h2>
+      <div class="big" id="summary">Nothing yet.</div>
+      <div class="chips" id="chips"></div>
+      <div style="margin-top:10px" class="muted">How sure I am</div>
+      <div class="meter"><i id="conf" style="width:0"></i></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>The vibe I set</h2>
+      <div class="big" id="reason" style="font-size:18px">Waiting for you.</div>
+      <div class="muted" id="decidedBy"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span>Not quite right? Change it</h2>
+      <div class="grid2">
+        <label for="cColor">Light</label>
+        <div class="row"><input type="color" id="cColor" value="#ffb46b"><input type="range" id="cBright" min="0" max="100"></div>
+        <label for="cMusic">Music</label>
+        <select id="cMusic"></select>
+        <label for="cVol">Volume</label>
+        <input type="range" id="cVol" min="0" max="60">
+        <label for="cTemp">Temp</label>
+        <div class="row"><input type="number" id="cTemp" step="1" style="width:84px"> <span class="muted" id="cTempUnit">°F</span></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="saveBtn" disabled>Save my change</button>
+        <span class="muted" id="windowLeft"></span>
+      </div>
+      <div class="toast" id="toast"></div>
+      <div class="row" style="margin-top:6px; justify-content: space-between">
+        <span class="muted" id="memoryCount"></span>
+        <button class="ghost" id="forgetBtn">Forget everything</button>
+      </div>
+    </div>
+  </section>
+</main>
+<p class="privacy"><b>Private by design.</b> This page runs on this computer only. No video or sound is saved or sent
+anywhere. Vibesetter keeps a small file of what it guessed and what you changed, so it can do better next time.
+“Forget everything” deletes it.</p>
+
+<script>
+const $ = id => document.getElementById(id);
+let S = null, lastVibeKey = "", lastRoomKey = "", dirty = false;
+
+const SKY = { morning: "linear-gradient(#8ec5ff,#ffe2b8)", afternoon: "linear-gradient(#6fb1ff,#cfe6ff)",
+              evening: "linear-gradient(#2b2350,#ff9a6b)", night: "linear-gradient(#070b1d,#1b2340)" };
+const WX = { sunny: "☀️", cloudy: "☁️", rainy: "🌧️", snowy: "🌨️", stormy: "⛈️", foggy: "🌫️" };
+
+// fill pickers
+for (let h = 0; h < 24; h++) {
+  const o = new Option(new Date(2000,0,1,h).toLocaleTimeString([], {hour: "numeric"}), h);
+  $("hour").add(o);
+}
+$("hour").value = new Date().getHours();
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  return r.json();
+}
+
+async function refresh() {
+  try { S = await api("/api/state"); } catch { return; }
+  if (!$("scenario").options.length) {
+    for (const [k, v] of Object.entries(S.scenarios)) $("scenario").add(new Option(v, k));
+    if (S.signals.includes("camera") || S.signals.includes("voice"))
+      $("scenario").add(new Option("Use my camera / mic only", ""), 0), $("scenario").value = "";
+    for (const m of S.music_styles) $("cMusic").add(new Option(m, m));
+    $("tempUnit").textContent = $("cTempUnit").textContent = "°" + S.unit;
+  }
+  $("pillMode").textContent = S.mode === "demo" ? "Demo room" : "Your home";
+  $("pillSignals").textContent = S.signals.join(", ");
+  $("pillDecider").textContent = S.decider;
+  renderRoom(); renderReading(); renderLearn();
+}
+
+function renderRoom() {
+  const r = S.room, busy = ["reading", "deciding", "setting"].includes(S.status);
+  $("status").className = "status" + (busy ? " on" : "");
+  $("status").textContent = { reading: "👀 Reading you…", deciding: "🤔 Picking a vibe…", setting: "💡 Setting the room…" }[S.status] || "";
+  $("arriveBtn").disabled = busy;
+  const room = $("room");
+  room.style.setProperty("--light", r.light_color);
+  room.style.setProperty("--glow", (r.brightness / 100).toFixed(2));
+  document.documentElement.style.setProperty("--accent", S.vibe ? r.light_color : "#ffb46b");
+  $("temp").textContent = r.temperature ?? "--";
+  const playing = r.music_style !== "silence" && r.music_volume > 0;
+  $("musicLabel").innerHTML = playing ? `♪ ${r.music_style}<br>volume ${r.music_volume}%` : "Quiet";
+  const ctx = S.reading && S.reading.context;
+  $("window").style.background = SKY[ctx ? ctx.part_of_day : partOfDay(new Date().getHours())];
+  $("weatherIcon").textContent = ctx && WX[ctx.weather] || "";
+  const key = JSON.stringify(r);
+  if (key !== lastRoomKey) { lastRoomKey = key; music.set(r.music_style, playing ? r.music_volume : 0); }
+  if (S.vibe) $("roomCaption").textContent =
+    `Light ${r.brightness}% · ${playing ? r.music_style : "no music"} · ${r.temperature}°${S.unit}`;
+}
+
+function renderReading() {
+  const rd = S.reading, v = S.vibe;
+  if (rd) {
+    $("summary").textContent = rd.summary;
+    const ctx = rd.context;
+    const chips = [`energy: ${rd.energy}`, `mood: ${rd.mood}`, ctx.part_of_day, ctx.weekday,
+                   ...rd.sources.map(s => "from " + s)];
+    $("chips").innerHTML = chips.map(c => `<span class="chip">${esc(c)}</span>`).join("");
+    $("conf").style.width = Math.round(rd.confidence * 100) + "%";
+  }
+  if (v) {
+    $("reason").textContent = v.reason;
+    $("decidedBy").textContent = "Decided by " + v.decided_by + (v.learned.length ? " · used your past changes" : "");
+    const key = JSON.stringify(v);
+    if (key !== lastVibeKey) { lastVibeKey = key; dirty = false; loadControls(S.room); }
+  }
+  if (S.status === "error") $("reason").textContent = "Something went wrong: " + S.errors.join("; ");
+}
+
+function renderLearn() {
+  const left = S.learn_window_seconds;
+  $("saveBtn").disabled = !S.vibe || left <= 0;
+  $("windowLeft").textContent = !S.vibe ? "" : left > 0
+    ? `I'll learn from changes for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} more`
+    : "Learning window closed. Arrive again to try.";
+  const m = S.memory;
+  $("memoryCount").textContent = `Remembered: ${m.arrivals} arrivals, ${m.corrections} changes`;
+}
+
+function loadControls(r) {
+  $("cColor").value = r.light_color; $("cBright").value = r.brightness;
+  $("cMusic").value = r.music_style; $("cVol").value = r.music_volume; $("cTemp").value = r.temperature;
+}
+for (const id of ["cColor", "cBright", "cMusic", "cVol", "cTemp"]) $(id).addEventListener("input", () => dirty = true);
+
+$("arriveBtn").onclick = async () => {
+  music.unlock();
+  $("toast").textContent = "";
+  await api("/api/arrive", { scenario: $("scenario").value || null, hour: +$("hour").value,
+                             minutes_away: +$("away").value, weather: $("weather").value });
+  refresh();
+};
+$("saveBtn").onclick = async () => {
+  const r = S.room, change = {};
+  if ($("cColor").value !== r.light_color) change.light_color = $("cColor").value;
+  if (+$("cBright").value !== r.brightness) change.brightness = +$("cBright").value;
+  if ($("cMusic").value !== r.music_style) change.music_style = $("cMusic").value;
+  if (+$("cVol").value !== r.music_volume) change.music_volume = +$("cVol").value;
+  if (+$("cTemp").value !== r.temperature) change.temperature = +$("cTemp").value;
+  if (!Object.keys(change).length) { $("toast").textContent = "Nothing changed."; return; }
+  const res = await api("/api/change", change);
+  const n = Object.values(res.learned).filter(Boolean).length;
+  $("toast").textContent = n ? "Got it. I'll remember that next time you feel like this." : "Changed, but not saved.";
+  dirty = false; refresh();
+};
+$("forgetBtn").onclick = async () => {
+  if (!confirm("Delete everything Vibesetter remembers?")) return;
+  await api("/api/forget", {}); $("toast").textContent = "Forgot everything."; refresh();
+};
+$("scenario").onchange = () => $("scenarioHint").textContent =
+  $("scenario").value ? "Demo: I'll pretend to see someone who feels this way." : "I'll use your real camera/mic.";
+$("soundBtn").onclick = () => { music.unlock(); music.toggle(); };
+
+function partOfDay(h) { return h >= 5 && h < 12 ? "morning" : h < 17 && h >= 12 ? "afternoon" : h >= 17 && h < 22 ? "evening" : "night"; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// ---------- tiny made-up music, generated in the browser (no files, no internet) ----------
+const STYLES = {
+  "soft piano":        { bpm: 62,  wave: "triangle", chords: [[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,67]], decay: 1.8, pad: false },
+  "ambient":           { bpm: 40,  wave: "sine",     chords: [[48,55,62,64],[45,52,60,64],[41,48,57,60]], decay: 4, pad: true },
+  "lo-fi beats":       { bpm: 76,  wave: "triangle", chords: [[62,65,69,72],[60,64,67,71],[57,60,64,67]], decay: 0.9, beat: true },
+  "acoustic chill":    { bpm: 88,  wave: "triangle", chords: [[55,59,62,67],[52,55,59,64],[48,52,55,60],[50,54,57,62]], decay: 0.7 },
+  "warm jazz":         { bpm: 96,  wave: "sine",     chords: [[62,65,69,72],[55,59,62,65],[60,64,67,71]], decay: 1.1, swing: true },
+  "feel-good pop":     { bpm: 116, wave: "square",   chords: [[60,64,67,72],[55,59,62,67],[57,60,64,69],[53,57,60,65]], decay: 0.35, beat: true },
+  "upbeat funk":       { bpm: 120, wave: "sawtooth", chords: [[52,59,62,67],[55,62,65,69]], decay: 0.25, beat: true },
+  "classical strings": { bpm: 50,  wave: "sawtooth", chords: [[57,60,64,69],[53,57,60,65],[55,59,62,67],[52,56,59,64]], decay: 3, pad: true },
+};
+const music = (() => {
+  let ac = null, master = null, on = false, style = "silence", vol = 0, timer = null, step = 0;
+  const bars = $("bars");
+  for (let i = 0; i < 7; i++) bars.insertAdjacentHTML("beforeend", '<div class="bar"></div>');
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function unlock() {
+    if (ac) return;
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;
+    master.connect(lp); lp.connect(ac.destination);
+    on = true; $("soundBtn").textContent = "🔊 Sound on"; apply();
+  }
+  function note(m, t, dur, wave, g = 0.12) {
+    const o = ac.createOscillator(), e = ac.createGain();
+    o.type = wave; o.frequency.value = hz(m);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + Math.min(0.03 + (dur > 2 ? 0.8 : 0), dur / 2));
+    e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(e); e.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(t, dur, g) {
+    const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const s = ac.createBufferSource(), e = ac.createGain(); s.buffer = b; e.gain.value = g;
+    s.connect(e); e.connect(master); s.start(t);
+  }
+  function kick(t) {
+    const o = ac.createOscillator(), e = ac.createGain();
+    o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    e.gain.setValueAtTime(0.5, t); e.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(e); e.connect(master); o.start(t); o.stop(t + 0.25);
+  }
+  function tick() {
+    const st = STYLES[style]; if (!st || !ac) return;
+    const beat = 60 / st.bpm / 2, t = ac.currentTime + 0.05;
+    const chord = st.chords[Math.floor(step / 8) % st.chords.length], i = step % 8;
+    if (st.pad) { if (i === 0) chord.forEach(m => note(m, t, beat * 8.5, st.wave, 0.06)); }
+    else {
+      if (i === 0) note(chord[0] - 12, t, beat * 6, "sine", 0.14);
+      const swing = st.swing && i % 2 ? beat * 0.3 : 0;
+      note(chord[[0,1,2,3,2,1,2,3][i]] + (i === 4 ? 12 : 0), t + swing, st.decay, st.wave, st.wave === "sine" ? 0.12 : 0.07);
+    }
+    if (st.beat) { if (i % 4 === 0) kick(t); if (i % 2 === 1) noise(t, 0.05, 0.08); if (i % 4 === 2) noise(t, 0.12, 0.12); }
+    bars.querySelectorAll(".bar").forEach(b => b.style.height = (8 + Math.random() * 70 * (vol / 50)) + "px");
+    step++;
+  }
+  function apply() {
+    clearInterval(timer); timer = null;
+    const st = STYLES[style];
+    if (!st || vol <= 0) { bars.querySelectorAll(".bar").forEach(b => b.style.height = "8px"); }
+    if (master) master.gain.setTargetAtTime(on && st ? (vol / 100) * 0.9 : 0, ac.currentTime, 0.4);
+    if (st && vol > 0) { step = 0; timer = setInterval(tick, (60 / st.bpm / 2) * 1000); tick(); }
+  }
+  return {
+    unlock,
+    set(s, v) { style = s; vol = v; apply(); },
+    toggle() { on = !on; $("soundBtn").textContent = on ? "🔊 Sound on" : "🔇 Sound off"; apply(); },
+  };
+})();
+
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

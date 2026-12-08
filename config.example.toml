@@ -1,0 +1,48 @@
+# Vibesetter settings. Copy this file to config.toml and change what you need.
+# Anything you leave out uses the default shown here.
+
+[general]
+mode = "demo"              # "demo" = pretend room in your browser. "home" = real devices via Home Assistant.
+temperature_unit = "F"     # "F" or "C"
+base_temperature_c = 21.0  # your usual comfy temperature, in Celsius (21 C = 70 F)
+learn_window_minutes = 10  # changes you make within this time are remembered
+data_dir = "~/.vibesetter" # where the memory file lives (one small SQLite file)
+host = "127.0.0.1"         # keep this: only this computer can open the page
+port = 8765
+
+# Which senses are on. Turn on only what you want. Any mix works.
+[signals]
+simulated = true   # demo: you choose how the pretend person feels
+camera = false     # webcam: face, smile, open eyes, movement. Needs: pip install '.[camera]'
+voice = false      # mic: loudness and pitch only, never words. Needs: pip install '.[voice]'
+context = true     # time, day, how long you were out, weather
+
+[camera]
+device = 0             # 0 = built-in webcam
+seconds = 3.0          # how long it looks when you arrive
+use_deepface = false   # better expression reading; needs: pip install '.[deepface]'
+
+[voice]
+seconds = 4.0          # how long it listens when you arrive
+
+[decide]
+use_ollama = true                      # use a local AI model if it's running; otherwise simple rules
+ollama_url = "http://127.0.0.1:11434"
+model = "llama3.1:8b"                  # any model you've pulled with `ollama pull`
+timeout_seconds = 60
+
+[home_assistant]
+url = "http://homeassistant.local:8123"
+token = ""                 # better: leave empty and set the HA_TOKEN environment variable
+people = []                # e.g. ["person.alex"]. Empty = anyone.
+poll_seconds = 5
+weather_entity = ""        # e.g. "weather.home"
+lights = []                # e.g. ["light.living_room", "light.hallway"]
+climate = ""               # e.g. "climate.thermostat"
+media_player = ""          # e.g. "media_player.living_room"
+use_music_assistant = true # play music through Music Assistant (recommended)
+
+[music.styles]
+# Optional: point a style at a playlist or radio your player knows.
+# "soft piano" = "library://playlist/12"
+# "lo-fi beats" = "Lofi Girl radio"

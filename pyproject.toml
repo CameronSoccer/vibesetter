@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vibesetter"
+version = "0.1.0"
+description = "When you get home, it reads you and sets the vibe: lights, music, temperature. Runs entirely in your home."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []  # the core uses only Python's standard library
+
+[project.optional-dependencies]
+camera = ["opencv-python-headless>=4.8", "numpy>=1.24"]
+voice = ["sounddevice>=0.4.6", "numpy>=1.24"]
+deepface = ["deepface>=0.0.90"]  # big; better facial expression reading
+
+[project.scripts]
+vibesetter = "vibesetter.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["vibesetter*"]
+
+[tool.setuptools.package-data]
+vibesetter = ["web/*.html"]

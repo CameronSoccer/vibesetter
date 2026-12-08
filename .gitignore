@@ -1,0 +1,9 @@
+config.toml
+.env
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+*.sqlite3
+.claude/
